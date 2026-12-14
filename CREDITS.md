@@ -26,5 +26,7 @@
 
 ## Geluid
 
+- De rijwind in de helm is een eigen stereolus van zes seconden, opgebouwd uit gefilterde ruis met `tools/generate_helmet_wind.py`.
+
 - De drie motorlussen komen uit **BMW S1000RR – 2015 4-Stroke 999cc** van Dramatic Cat, onderdeel van de [Sonniss GameAudioGDC-bundel 2023](https://sonniss.com/gameaudiogdc/). Bron is de onboard-opname “Driving Sequence Turn On Start Long And Short Acceleration Gearshifts 02”, kanaal ENGINE (UsiPro). Fragmenten op 44–48 s, 112,1–115,5 s en 116,7–119,18 s zijn gefilterd, op een vast toerental gebracht en gemonteerd tot lussen. [Gebruikslicentie voor het spel](https://sonniss.com/gdc-bundle-license/).
 - Het bandengeluid bij wielslip komt uit **Motorcycle Tire Burn Drive Away** van AshFox, een opname van een motorstuntshow. Een fragment van de burnout is naar mono omgezet, gefilterd en met een crossfade tot lus gemonteerd. [Freesound](https://freesound.org/people/AshFox/sounds/180671/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
