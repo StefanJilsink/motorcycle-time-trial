@@ -4,15 +4,15 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Porto Lume — Motorcycle Time Trial</title>
-	<link rel="preload" href="BarlowCondensed-ExtraBoldItalic.ttf" as="font" type="font/ttf" crossorigin>
-	<link rel="preload" href="porto-lume.webp" as="image">
+	<link rel="preload" href="BarlowCondensed-ExtraBoldItalic.ttf?v=331783dae9ec0c39" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="porto-lume.webp?v=5b570b36c38202b5" as="image">
 	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
 	<style>
 	@font-face {
 		font-family: Race;
-		src: url("BarlowCondensed-ExtraBoldItalic.ttf") format("truetype");
+		src: url("BarlowCondensed-ExtraBoldItalic.ttf?v=331783dae9ec0c39") format("truetype");
 		font-display: swap;
 	}
 	body { margin: 0; overflow: hidden; background: #0a1a46; color: white; touch-action: none }
@@ -24,7 +24,7 @@
 		position: fixed;
 		inset: 0;
 		background: linear-gradient(18deg, #04123bf5, #03164680 17%, transparent 36%),
-			url("porto-lume.webp") 70% 48% / cover no-repeat #127dea;
+			url("porto-lume.webp?v=5b570b36c38202b5") 70% 48% / cover no-repeat #127dea;
 		font-family: Race, Impact, sans-serif;
 		text-transform: uppercase;
 		transition: opacity .22s ease-out;
@@ -88,7 +88,7 @@
 			background: linear-gradient(15deg, #04123bf5, transparent 40%),
 				linear-gradient(to right, #0b409c calc(50% - 93vh), transparent calc(50% - 41vh)),
 				linear-gradient(to left, #0b409c calc(50% - 93vh), transparent calc(50% - 78vh)),
-				url("porto-lume.webp") center 28% / 208vh auto no-repeat #0b409c;
+				url("porto-lume.webp?v=5b570b36c38202b5") center 28% / 208vh auto no-repeat #0b409c;
 		}
 	}
 	@media (max-aspect-ratio: 5/3) {
@@ -101,7 +101,7 @@
 			--art: min(107vw, 74vh);
 			background: linear-gradient(to top, #04123b 0%, #04123b33 18%, transparent 27%),
 				linear-gradient(to top, transparent calc(var(--art) * .86), #107dec var(--art), #0451c7),
-				url("porto-lume.webp") 84% bottom / auto var(--art) no-repeat #107dec;
+				url("porto-lume.webp?v=5b570b36c38202b5") 84% bottom / auto var(--art) no-repeat #107dec;
 		}
 		.logo { top: calc(50% - var(--art) * .4); left: calc((100% - var(--width)) / 2) }
 		.load, #failure { width: 88vw; bottom: 5% }
@@ -148,7 +148,7 @@
 		</div>
 		<noscript>Enable JavaScript to play Porto Lume.</noscript>
 	</main>
-	<script src="index.js"></script>
+	<script src="index.js?v=68586d6daafc93c6"></script>
 	<script>
 	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7433364,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
@@ -166,12 +166,38 @@
 		if (value === 100) phase.textContent = 'Starting';
 	}
 
+	async function updateAvailable() {
+		const url = new URL(location.href);
+		try {
+			// A cached start page can outlive a deployment on GitHub Pages.
+			const response = await fetch('version.txt?t=' + Date.now(), {
+				cache: 'no-store', signal: AbortSignal.timeout(2500),
+			});
+			if (!response.ok) return false;
+			const latest = (await response.text()).trim();
+			if (!/^[a-f0-9]{16}$/.test(latest) || latest === '5503ca3fb64c42cc'
+					|| latest === url.searchParams.get('v')) return false;
+			url.searchParams.set('v', latest);
+			location.replace(url);
+			return true;
+		} catch {
+			// A slow or unreachable version check must not block play.
+			return false;
+		}
+	}
+
 	async function start() {
+		if (await updateAvailable()) return;
 		if (typeof Engine === 'undefined') throw new Error('Could not download the game engine.');
 		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 		if (missing.length) throw new Error('Your browser needs ' + missing.join(', ') + ' to play.');
-		const engine = new Engine(GODOT_CONFIG);
-		await engine.startGame({ onProgress });
+		// Version the download URL only. Godot expects a plain .pck path in its filesystem.
+		const pack = GODOT_CONFIG.executable + '.pck';
+		const download = pack + '?v=fd2cc7048d2a54e6';
+		GODOT_CONFIG.fileSizes[download] = GODOT_CONFIG.fileSizes[pack];
+		const engine = new Engine({ ...GODOT_CONFIG, onProgress });
+		await Promise.all([engine.init(GODOT_CONFIG.executable), engine.preloadFile(download, pack)]);
+		await engine.start({ args: ['--main-pack', pack, ...GODOT_CONFIG.args] });
 		onProgress(1, 1);
 		// Give the game its first render before revealing the canvas.
 		requestAnimationFrame(() => requestAnimationFrame(() => {
