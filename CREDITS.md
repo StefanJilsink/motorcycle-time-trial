@@ -1,5 +1,8 @@
 # Credits
 
+- De illustratie van het weblaadscherm is met ImageGen gemaakt op basis van
+  een spelbeeld van Porto Lume.
+
 - **Grasreferentie**: `output/concepts/achterhoek-grass-v1.png` is met
   ImageGen gemaakt op basis van het bestaande spelbeeld. De graspolletjes,
   bloemen en zaadpluimen zijn procedurele 3D-geometrie in `meadow_grass.gd`;

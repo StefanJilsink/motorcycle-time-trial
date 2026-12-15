@@ -1,220 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>Motorcycle Time Trial</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Porto Lume — Motorcycle Time Trial</title>
+	<link rel="preload" href="BarlowCondensed-ExtraBoldItalic.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="porto-lume.webp" as="image">
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
+	<style>
+	@font-face {
+		font-family: Race;
+		src: url("BarlowCondensed-ExtraBoldItalic.ttf") format("truetype");
+		font-display: swap;
+	}
+	body { margin: 0; overflow: hidden; background: #0a1a46; color: white; touch-action: none }
+	canvas { display: block; outline: none }
+	#status {
+		--gold: #ffda00;
+		--left: 6vw;
+		--width: min(33vw, 62vh);
+		position: fixed;
+		inset: 0;
+		background: linear-gradient(18deg, #04123bf5, #03164680 17%, transparent 36%),
+			url("porto-lume.webp") 70% 48% / cover no-repeat #127dea;
+		font-family: Race, Impact, sans-serif;
+		text-transform: uppercase;
+		transition: opacity .22s ease-out;
+	}
+	#status.ready { opacity: 0; pointer-events: none }
+	.logo {
+		position: absolute;
+		left: var(--left);
+		top: 43%;
+		width: var(--width);
+		transform: translateY(-50%) rotate(-5deg);
+		filter: drop-shadow(0 .45vw 0 #092987) drop-shadow(0 .22vw 0 #0adcf5);
+	}
+	.load, #failure {
+		position: absolute;
+		left: var(--left);
+		bottom: 9%;
+		width: var(--width);
+	}
+	.readout {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font-size: clamp(16px, min(2vw, 3.6vh), 48px);
+		line-height: 1;
+		letter-spacing: .04em;
+		text-shadow: 0 .08em #09183d;
+	}
+	#percent { font-size: 1.3em; letter-spacing: 0; color: var(--gold) }
+	#phase::after {
+		content: "";
+		display: inline-block;
+		width: 1.02em;
+		height: .66em;
+		margin-left: .4em;
+		transform: skew(-19deg);
+		background: repeating-linear-gradient(90deg, var(--gold) 0 23%, transparent 23% 38%);
+		animation: race .9s steps(4) infinite;
+	}
+	@keyframes race { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 -38% 0 0) } }
+	#track {
+		margin-top: max(6px, .7vw);
+		height: clamp(7px, 1.3vh, 20px);
+		transform: skew(-19deg);
+		background: #ebf6ff42;
+		box-shadow: 0 0 0 3px #05183d;
+		overflow: hidden;
+	}
+	#fill {
+		width: 0;
+		height: 100%;
+		background: var(--gold);
+		box-shadow: inset -4px 0 white;
+		transition: width .12s linear;
+	}
+	#failure { background: #091940ef; box-sizing: border-box; padding: 1em; font: 16px/1.4 system-ui; text-transform: none }
+	#failure button { display: block; margin-top: .5em; border: 0; background: var(--gold); color: #04123b; font: 21px Race, sans-serif; padding: .2em .9em; cursor: pointer }
+	@media (min-aspect-ratio: 2/1) {
+		#status {
+			--left: calc(50vw - 83vh);
+			background: linear-gradient(15deg, #04123bf5, transparent 40%),
+				linear-gradient(to right, #0b409c calc(50% - 93vh), transparent calc(50% - 41vh)),
+				linear-gradient(to left, #0b409c calc(50% - 93vh), transparent calc(50% - 78vh)),
+				url("porto-lume.webp") center 28% / 208vh auto no-repeat #0b409c;
+		}
+	}
+	@media (max-aspect-ratio: 5/3) {
+		#status { background-position: center, 60% center }
+		.logo { top: 52% }
+	}
+	@media (max-aspect-ratio: 1/1) {
+		#status {
+			--width: min(74vw, 42vh);
+			--art: min(107vw, 74vh);
+			background: linear-gradient(to top, #04123b 0%, #04123b33 18%, transparent 27%),
+				linear-gradient(to top, transparent calc(var(--art) * .86), #107dec var(--art), #0451c7),
+				url("porto-lume.webp") 84% bottom / auto var(--art) no-repeat #107dec;
+		}
+		.logo { top: calc(50% - var(--art) * .4); left: calc((100% - var(--width)) / 2) }
+		.load, #failure { width: 88vw; bottom: 5% }
+		.readout { font-size: clamp(16px, 3vh, 32px) }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		#phase::after { animation: none }
+		#status, #fill { transition: none }
+	}
+	</style>
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support canvas.</canvas>
+	<main id="status">
+		<svg class="logo" viewBox="0 0 600 490" role="img" aria-label="Porto Lume — Motorcycle Time Trial">
+			<defs>
+				<pattern id="checks" width="24" height="24" patternUnits="userSpaceOnUse">
+					<path fill="#ffda00" d="M0 0h12v12H0zM12 12h12v12H12z"/>
+				</pattern>
+			<g id="title" letter-spacing="-3">
+					<text x="47" y="188" textLength="533" lengthAdjust="spacingAndGlyphs" font-size="235">PORTO</text>
+				<text x="11" y="392" textLength="540" lengthAdjust="spacingAndGlyphs" font-size="279" fill="#ffda00">LUME</text>
+				</g>
+			</defs>
+			<g fill="#081d53" stroke="#081d53" stroke-linejoin="round" stroke-width="24">
+				<path d="M92 46H512L480 402H46Z"/>
+				<use href="#title" y="9"/>
+				<use href="#title"/>
+			</g>
+			<use href="#title" fill="white"/>
+			<g transform="translate(7 412) skewX(-11)">
+				<path fill="#081d53" d="M0 -12h530v76H0z"/>
+				<path fill="url(#checks)" d="M12 12h60v36H12z"/>
+			</g>
+			<text x="92" y="46" transform="translate(0 412)" font-size="45" textLength="420" lengthAdjust="spacingAndGlyphs" letter-spacing="3" fill="white">MOTORCYCLE TIME TRIAL</text>
+		</svg>
+		<div class="load">
+			<div class="readout"><span id="phase" role="status">Loading</span><span id="percent"></span></div>
+			<div id="track" role="progressbar" aria-label="Game download"><div id="fill"></div></div>
 		</div>
+		<div id="failure" role="alert" hidden>
+			<span></span>
+			<button type="button" onclick="location.reload()">RETRY</button>
+		</div>
+		<noscript>Enable JavaScript to play Porto Lume.</noscript>
+	</main>
+	<script src="index.js"></script>
+	<script>
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7237112,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_THREADS_ENABLED = false;
+	const overlay = document.getElementById('status');
+	const track = document.getElementById('track');
+	const percent = document.getElementById('percent');
+	const phase = document.getElementById('phase');
 
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7236308,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
+	function onProgress(current, total) {
+		if (!total) return;
+		const value = Math.min(100, Math.floor(100 * current / total));
+		track.setAttribute('aria-valuenow', value);
+		document.getElementById('fill').style.width = value + '%';
+		percent.textContent = value + '%';
+		if (value === 100) phase.textContent = 'Starting';
 	}
 
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
+	async function start() {
+		if (typeof Engine === 'undefined') throw new Error('Could not download the game engine.');
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length) throw new Error('Your browser needs ' + missing.join(', ') + ' to play.');
+		const engine = new Engine(GODOT_CONFIG);
+		await engine.startGame({ onProgress });
+		onProgress(1, 1);
+		// Give the game its first render before revealing the canvas.
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			overlay.classList.add('ready');
+			Promise.allSettled(overlay.getAnimations().map(animation => animation.finished)).then(() => overlay.remove());
+		}));
 	}
 
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
+	start().catch(error => {
+		console.error(error);
+		document.querySelector('.load').hidden = true;
+		const notice = document.getElementById('failure');
+		notice.querySelector('span').textContent = error.message || 'The game could not start.';
+		notice.hidden = false;
 	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
+	</script>
+</body>
 </html>
 
